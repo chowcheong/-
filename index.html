@@ -1,0 +1,2667 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>時空秘境：文革與生物修仙傳</title>
+  <style>
+    :root {
+      --bamboo: #2c4a3e;
+      --bamboo-dark: #182b23;
+      --bamboo-light: #436e5c;
+      --cinnabar: #b83b3b;
+      --cinnabar-dark: #822323;
+      --cinnabar-bright: #d94c4c;
+      --paper: #e8dfc8;
+      --paper-light: #f4eedf;
+      --paper-dark: #cfc2a3;
+      --ink: #1e1a16;
+      --ink-soft: #4a4238;
+      --gold: #d4a24c;
+      --gold-bright: #f2cb73;
+      --jade: #3e8c70;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #111c17;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(44, 74, 62, 0.35) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(184, 59, 59, 0.18) 0%, transparent 50%);
+      color: var(--paper);
+      font-family: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: 8px;
+      gap: 8px;
+    }
+
+    /* Main RPG Frame */
+    .game-frame {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 920px;
+      background: var(--bamboo-dark);
+      border: 3px solid var(--gold);
+      border-radius: 10px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), inset 0 0 0 2px var(--bamboo);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Top HUD */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, #22392f 0%, #172720 100%);
+      border-bottom: 2px solid var(--gold);
+      font-size: 14px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .game-badge {
+      background: var(--cinnabar);
+      color: var(--paper-light);
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--gold-bright);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .realm-tag {
+      background: rgba(212, 162, 76, 0.16);
+      color: var(--gold-bright);
+      border: 1px solid rgba(212, 162, 76, 0.5);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .zone-label {
+      color: var(--paper);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: "Courier New", "Noto Serif TC", monospace;
+      font-weight: 700;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(232, 223, 200, 0.25);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    .hp-hearts {
+      color: #ff6b6b;
+      letter-spacing: 2px;
+      font-size: 15px;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      background: var(--bamboo);
+      color: var(--paper);
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .hud-btn:hover {
+      background: var(--bamboo-light);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Canvas Stage */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 640 / 416;
+      max-height: calc(100dvh - 210px);
+      min-height: 180px;
+      background: #101915;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    .stage-wrap.shake {
+      animation: screenShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-7px, 4px); }
+      30% { transform: translate(7px, -5px); }
+      45% { transform: translate(-6px, -3px); }
+      60% { transform: translate(6px, 4px); }
+      75% { transform: translate(-4px, 2px); }
+    }
+
+    /* Floating Toast */
+    .toast-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(24, 43, 35, 0.94);
+      color: var(--gold-bright);
+      border: 2px solid var(--gold);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 15;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom Touch / Mobile Controls */
+    .controls-dock {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: linear-gradient(180deg, #172720 0%, #101b16 100%);
+      border-top: 2px solid rgba(212, 162, 76, 0.55);
+      gap: 12px;
+      touch-action: none;
+    }
+
+    .controls-dock.visible {
+      display: flex;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 40px);
+      gap: 4px;
+      touch-action: none;
+    }
+
+    .dpad-btn {
+      background: var(--bamboo);
+      color: var(--paper-light);
+      border: 2px solid var(--gold);
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 3px 0 #0c1712;
+    }
+
+    .dpad-btn.active,
+    .dpad-btn:active {
+      background: var(--gold);
+      color: var(--ink);
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0c1712;
+    }
+
+    .dpad-center {
+      background: rgba(44, 74, 62, 0.35);
+      border: 1px solid rgba(212, 162, 76, 0.3);
+      border-radius: 50%;
+    }
+
+    .action-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .action-btn {
+      width: 110px;
+      height: 76px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, var(--cinnabar-bright) 0%, var(--cinnabar) 100%);
+      color: var(--paper-light);
+      border: 3px solid var(--gold-bright);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--cinnabar-dark);
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.25;
+    }
+
+    .action-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--cinnabar-dark);
+    }
+
+    .controls-hint-footer {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(232, 223, 200, 0.72);
+      padding: 4px 10px 6px;
+      background: #13211b;
+      border-top: 1px solid rgba(212, 162, 76, 0.25);
+    }
+
+    /* Overlay Modals (Chinese Scroll / Rice Paper Texture) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 18, 15, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 50;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .scroll-modal {
+      position: relative;
+      width: 100%;
+      max-width: 640px;
+      max-height: 92vh;
+      overflow-y: auto;
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(255, 255, 255, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(168, 148, 110, 0.28) 0%, transparent 50%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(130, 110, 75, 0.04) 0px,
+          rgba(130, 110, 75, 0.04) 2px,
+          transparent 2px,
+          transparent 6px
+        );
+      border: 4px solid var(--bamboo);
+      box-shadow:
+        0 0 0 3px var(--gold),
+        0 18px 48px rgba(0, 0, 0, 0.75),
+        inset 0 0 28px rgba(139, 108, 62, 0.28);
+      border-radius: 6px;
+      padding: 18px 20px;
+    }
+
+    .scroll-modal.shake {
+      animation: screenShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    .scroll-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--cinnabar);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .scroll-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .scroll-zone-tag {
+      font-size: 12px;
+      color: var(--bamboo);
+      font-weight: 700;
+    }
+
+    .scroll-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--cinnabar-dark);
+      margin: 0;
+    }
+
+    .cinnabar-seal {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border: 2px solid var(--cinnabar);
+      color: var(--cinnabar);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-radius: 4px;
+      transform: rotate(-6deg);
+      background: rgba(184, 59, 59, 0.07);
+    }
+
+    /* Battle Arena Canvas inside Scroll */
+    .battle-arena-box {
+      width: 100%;
+      background: linear-gradient(180deg, #253d33 0%, #1b2c25 100%);
+      border: 2px solid var(--bamboo);
+      border-radius: 6px;
+      padding: 6px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #battleCanvas {
+      width: 100%;
+      max-width: 360px;
+      height: auto;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    .dialogue-box {
+      background: rgba(44, 74, 62, 0.1);
+      border-left: 4px solid var(--bamboo);
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      font-style: italic;
+    }
+
+    .question-text {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.55;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+
+    .options-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .option-btn {
+      text-align: left;
+      background: var(--paper-light);
+      color: var(--ink);
+      border: 2px solid var(--bamboo);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, border-color 0.15s;
+      line-height: 1.4;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: #fff9eb;
+      border-color: var(--cinnabar);
+      transform: translateX(3px);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+      opacity: 0.78;
+    }
+
+    .option-btn.wrong {
+      background: #f5d2d2;
+      border-color: var(--cinnabar);
+      color: var(--cinnabar-dark);
+    }
+
+    .option-btn.correct {
+      background: #d2ebd9;
+      border-color: var(--jade);
+      color: #16402c;
+    }
+
+    .feedback-box {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 6px;
+      margin-top: 8px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.error {
+      background: rgba(184, 59, 59, 0.14);
+      border: 2px solid var(--cinnabar);
+      color: var(--cinnabar-dark);
+    }
+
+    .feedback-box.success {
+      background: rgba(44, 74, 62, 0.14);
+      border: 2px solid var(--jade);
+      color: var(--bamboo-dark);
+    }
+
+    .scroll-primary-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px 16px;
+      background: linear-gradient(180deg, var(--cinnabar-bright) 0%, var(--cinnabar) 100%);
+      color: var(--paper-light);
+      border: 2px solid var(--gold);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--cinnabar-dark);
+    }
+
+    .scroll-primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .scroll-primary-btn:active {
+      transform: translateY(2px);
+    }
+
+    .scroll-secondary-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 9px 14px;
+      background: var(--bamboo);
+      color: var(--paper-light);
+      border: 2px solid var(--gold);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Start Screen Overlay inside Stage */
+    .start-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 29, 24, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 30;
+    }
+
+    .start-overlay.hidden {
+      display: none;
+    }
+
+    .start-card {
+      background: var(--paper);
+      color: var(--ink);
+      border: 4px solid var(--gold);
+      box-shadow: 0 0 0 3px var(--cinnabar), 0 14px 40px rgba(0, 0, 0, 0.7);
+      border-radius: 8px;
+      max-width: 560px;
+      width: 100%;
+      padding: 18px 20px;
+      text-align: center;
+      max-height: 100%;
+      overflow-y: auto;
+    }
+
+    .start-card h1 {
+      margin: 0 0 4px;
+      font-size: clamp(20px, 4vw, 26px);
+      color: var(--cinnabar-dark);
+    }
+
+    .start-subtitle {
+      font-size: 13px;
+      color: var(--bamboo);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .start-story {
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.55;
+      background: rgba(44, 74, 62, 0.08);
+      border: 1px solid rgba(44, 74, 62, 0.3);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: left;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+
+    .controls-card {
+      background: var(--paper-light);
+      border: 1px solid var(--paper-dark);
+      border-radius: 5px;
+      padding: 8px 10px;
+      line-height: 1.45;
+    }
+
+    /* Victory Stats Grid */
+    .victory-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .v-stat {
+      background: var(--paper-light);
+      border: 2px solid var(--bamboo);
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .v-stat-label {
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .v-stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--cinnabar-dark);
+    }
+
+    .review-list {
+      max-height: 210px;
+      overflow-y: auto;
+      border: 1px solid var(--paper-dark);
+      background: var(--paper-light);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      text-align: left;
+    }
+
+    .review-item {
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--paper-dark);
+    }
+
+    .review-item:last-child {
+      border-bottom: none;
+    }
+
+    @media (max-width: 768px) {
+      .app-shell {
+        padding: 4px;
+        gap: 4px;
+      }
+      .hud-bar {
+        padding: 6px 8px;
+        font-size: 12px;
+      }
+      .game-badge {
+        font-size: 12px;
+      }
+      .stage-wrap {
+        max-height: calc(100dvh - 235px);
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+      .scroll-modal {
+        padding: 14px;
+      }
+      .question-text {
+        font-size: 15px;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .controls-dock {
+        display: flex;
+      }
+      .controls-hint-footer {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="game-frame">
+      <!-- Top HUD -->
+      <header class="hud-bar">
+        <div class="hud-left">
+          <span class="game-badge">時空秘境</span>
+          <span class="realm-tag" id="hudRealm">練氣期</span>
+          <span class="zone-label" id="hudZone">第一卷：文革導火線與爆發</span>
+        </div>
+        <div class="hud-stats">
+          <span class="stat-pill" title="生命值">氣血 <span class="hp-hearts" id="hudHp">♥♥♥</span></span>
+          <span class="stat-pill" title="靈石">💎 <span id="hudStones">0</span></span>
+          <span class="stat-pill" title="修為">⚡ <span id="hudXp">0</span> XP</span>
+          <span class="stat-pill" title="已淨化異常">📜 <span id="hudProgress">0/8</span></span>
+          <span class="stat-pill" title="用時">⏱ <span id="hudTimer">00:00</span></span>
+        </div>
+        <div class="hud-actions">
+          <button class="hud-btn" id="btnSound" type="button">🔊 音效</button>
+          <button class="hud-btn" id="btnPadToggle" type="button">🎮 手掣</button>
+        </div>
+      </header>
+
+      <!-- Main Canvas Stage -->
+      <main class="stage-wrap" id="stageWrap">
+        <canvas id="gameCanvas" width="640" height="416"></canvas>
+        <div class="toast-banner" id="toastBanner"></div>
+
+        <!-- Start Screen -->
+        <div class="start-overlay" id="startOverlay">
+          <div class="start-card">
+            <h1>時空秘境：文革與生物修仙傳</h1>
+            <div class="start-subtitle">Chronicles of the Red Mirror ・ 高中中史溫習 RPG（課題二：文化大革命）</div>
+            <div class="start-story">
+              時空羅盤出現裂痕，1966–1976 年間的歷史異象化作妖獸與石碑，封鎖了三卷時空長卷！<br />
+              你身為<strong>「時空守護者」</strong>，須走遍三大秘境，透過查探史料與回答問題擊破異象，收集<strong>靈石</strong>、<strong>修為 (XP)</strong> 與<strong>丹藥</strong>，最終踏入時空歸正法陣，修復歷史！
+            </div>
+            <div class="controls-grid">
+              <div class="controls-card">
+                <strong>💻 電腦操作</strong><br />
+                • 方向鍵 / WASD：四向移動<br />
+                • 空白鍵 (Space)：查探 / 迎戰<br />
+                • 數字鍵 1–4：快速作答
+              </div>
+              <div class="controls-card">
+                <strong>📱 手機 / 平板操作</strong><br />
+                • 左下虛擬十字鍵：移動角色<br />
+                • 右下「查探 / 迎戰」鍵：互動<br />
+                • 直接點擊卷軸選項作答
+              </div>
+            </div>
+            <button class="scroll-primary-btn" id="btnStartGame" type="button">⚔️ 踏入時空秘境・開啟修煉</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Mobile Touch Controls Dock -->
+      <div class="controls-dock" id="controlsDock">
+        <div class="dpad" aria-label="方向鍵">
+          <div></div>
+          <button class="dpad-btn" data-dir="up" type="button" aria-label="上">▲</button>
+          <div></div>
+          <button class="dpad-btn" data-dir="left" type="button" aria-label="左">◀</button>
+          <div class="dpad-center"></div>
+          <button class="dpad-btn" data-dir="right" type="button" aria-label="右">▶</button>
+          <div></div>
+          <button class="dpad-btn" data-dir="down" type="button" aria-label="下">▼</button>
+          <div></div>
+        </div>
+        <div class="action-cluster">
+          <button class="action-btn" id="btnTouchAction" type="button">
+            <span>⚔️ 查探</span>
+            <span style="font-size:12px; opacity:0.9;">迎戰 / 互動</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="controls-hint-footer">
+        操作提示：使用 <strong>方向鍵 / WASD</strong> 移動，走近異常怪物或歷史文物後按 <strong>空白鍵 (SPACEBAR)</strong> 迎戰（亦可點擊上方「🎮 手掣」開啟觸控按鍵）。
+      </div>
+    </div>
+  </div>
+
+  <!-- Turn-Based Battle Scroll Modal -->
+  <div class="modal-backdrop" id="battleModal" role="dialog" aria-modal="true">
+    <div class="scroll-modal" id="battleScrollCard">
+      <div class="scroll-header">
+        <div class="scroll-title-group">
+          <span class="scroll-zone-tag" id="battleZone">第一階段</span>
+          <h2 class="scroll-title" id="battleMonsterName">海瑞罷官神獸</h2>
+        </div>
+        <div class="cinnabar-seal">史海<br />鑑真</div>
+      </div>
+
+      <div class="battle-arena-box">
+        <canvas id="battleCanvas" width="320" height="96"></canvas>
+      </div>
+
+      <div class="dialogue-box" id="battleDialogue"></div>
+      <div class="question-text" id="battleQuestion"></div>
+      <div class="options-list" id="battleOptions"></div>
+
+      <div class="feedback-box" id="battleFeedback"></div>
+      <button class="scroll-primary-btn" id="btnBattleContinue" type="button" style="display:none;">
+        ✨ 收下靈石與修為，繼續探索 [Space]
+      </button>
+    </div>
+  </div>
+
+  <!-- Historical Lore Plaque Modal -->
+  <div class="modal-backdrop" id="loreModal" role="dialog" aria-modal="true">
+    <div class="scroll-modal">
+      <div class="scroll-header">
+        <div class="scroll-title-group">
+          <span class="scroll-zone-tag">秘境史料殘卷</span>
+          <h2 class="scroll-title" id="loreTitle">史料碑文</h2>
+        </div>
+        <div class="cinnabar-seal">溫故<br />知新</div>
+      </div>
+      <div class="question-text" id="loreBody" style="font-weight:500; font-size:15.5px;"></div>
+      <button class="scroll-primary-btn" id="btnLoreClose" type="button">📜 銘記於心（獲得靈石）</button>
+    </div>
+  </div>
+
+  <!-- Revive Modal when HP reaches 0 -->
+  <div class="modal-backdrop" id="reviveModal" role="dialog" aria-modal="true">
+    <div class="scroll-modal">
+      <div class="scroll-header">
+        <div class="scroll-title-group">
+          <span class="scroll-zone-tag">元神受創</span>
+          <h2 class="scroll-title">靈力耗竭・重整旗鼓</h2>
+        </div>
+        <div class="cinnabar-seal">守正<br />重生</div>
+      </div>
+      <p style="font-size:15px; line-height:1.65;">
+        守護者氣血已盡，時空鏡將你送回本區安全處調息！已淨化的歷史異象將會保留，請重整心神再戰。
+      </p>
+      <button class="scroll-primary-btn" id="btnRevive" type="button">🌿 服下續命靈草・恢復氣血 (3/3)</button>
+    </div>
+  </div>
+
+  <!-- Victory Scoreboard Modal -->
+  <div class="modal-backdrop" id="victoryModal" role="dialog" aria-modal="true">
+    <div class="scroll-modal">
+      <div class="scroll-header">
+        <div class="scroll-title-group">
+          <span class="scroll-zone-tag">時空歸正・功德圓滿</span>
+          <h2 class="scroll-title">🏆 歷史長卷修復完成！</h2>
+        </div>
+        <div class="cinnabar-seal">大乘<br />圓滿</div>
+      </div>
+      <p style="font-size:14.5px; line-height:1.6; margin:0 0 8px;">
+        恭喜「時空守護者」！你成功平息了 1966–1976 年間的所有時空異象，使歷史重回正軌。以下是你的修仙與溫習戰績：
+      </p>
+      <div class="victory-stats">
+        <div class="v-stat">
+          <div class="v-stat-label">答題準確率</div>
+          <div class="v-stat-val" id="vAccuracy">100%</div>
+        </div>
+        <div class="v-stat">
+          <div class="v-stat-label">通關用時</div>
+          <div class="v-stat-val" id="vTime">00:00</div>
+        </div>
+        <div class="v-stat">
+          <div class="v-stat-label">累積靈石 / 修為</div>
+          <div class="v-stat-val" id="vReward">0 / 0</div>
+        </div>
+        <div class="v-stat">
+          <div class="v-stat-label">修仙稱號</div>
+          <div class="v-stat-val" id="vRank" style="font-size:17px;">時空金仙</div>
+        </div>
+      </div>
+      <div style="font-weight:700; font-size:14px; margin-bottom:6px; color:var(--bamboo);">
+        📖 課本重點與錯題溫習總覽：
+      </div>
+      <div class="review-list" id="vReviewList"></div>
+      <button class="scroll-primary-btn" id="btnReplay" type="button">🔄 再次修煉・挑戰滿分</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STANDARD CURRICULUM QUESTION BANK (Editable JSON Array)
+    //    Strictly grounded in "02. 文化大革命.pdf".
+    //    Teachers may edit, add, or reorder entries here.
+    //    Tip: Keep "第一階段" / "第二階段" / "第三階段" in `zone` to auto-assign
+    //    monsters to Zone 1, Zone 2, or Zone 3 on the scroll map.
+    // =========================================================================
+    const GAME_QUEST_BANK = [
+      {
+        id: 1,
+        zone: "第一階段：文革導火線",
+        monster: "海瑞罷官神獸",
+        dialogue: "吾乃吳晗所著之歷史劇，是誰發表文章批判吾，進而揭開文革序幕？",
+        question: "1965年11月，是誰在上海《文匯報》發表文章批判《海瑞罷官》，成為文革的導火線？",
+        options: ["A. 彭真", "B. 姚文元", "C. 林彪", "D. 劉少奇"],
+        answer: 1, // index 1 is B
+        explanation: "姚文元發表《評新編歷史劇〈海瑞罷官〉》，將學術問題政治化，揭開了文革的序幕。"
+      },
+      {
+        id: 2,
+        zone: "第一階段：文革爆發",
+        monster: "大字報石碑",
+        dialogue: "「炮打司令部——我的一張大字報！」是誰發表的？此舉將矛頭指向了誰？",
+        question: "1966年8月，毛澤東發表《炮打司令部》大字報，主要打擊對象是黨內的哪些領導人？",
+        options: ["A. 林彪、江青", "B. 周恩來、陳毅", "C. 劉少奇、鄧小平", "D. 華國鋒、葉劍英"],
+        answer: 2, // C
+        explanation: "毛澤東發表《炮打司令部》大字報，把鬥爭矛頭直指劉少奇與鄧小平。"
+      },
+      {
+        id: 3,
+        zone: "第二階段：林彪覆滅",
+        monster: "九一三機影",
+        dialogue: "林彪曾被列為接班人，但他起草了武裝政變計劃，該計劃代號為何？",
+        question: "林彪與其子林立果擬定武裝政變計劃，企圖刺殺毛澤東。該政變計劃的代號是？",
+        options: ["A. 五一六通知", "B. 二月提綱", "C. 五七一工程", "D. 一月風暴"],
+        answer: 2, // C
+        explanation: "林彪集團擬定的武裝政變計劃代號為「五七一工程」（諧音「武裝起義」）。"
+      },
+      {
+        id: 4,
+        zone: "第三階段：文革終結",
+        monster: "四人幫傀儡",
+        dialogue: "文革長達十年，被稱為「十年浩劫」。它是因為哪一個集團被捕才宣告結束的？",
+        question: "1976年10月，華國鋒、葉劍英等人奉命逮捕了誰，才標誌著「文化大革命」的結束？",
+        options: ["A. 彭德懷集團", "B. 走資派集團", "C. 四人幫反黨集團", "D. 文革五人小組"],
+        answer: 2, // C
+        explanation: "1976年10月，江青、張春橋、姚文元、王洪文（即「四人幫」）被捕，標誌著文革結束。"
+      },
+      {
+        id: 5,
+        zone: "第一階段：文革展開",
+        monster: "五一六戰鼓",
+        dialogue: "1966年5月，中共中央政治局通過一項通知，撤銷彭真的《二月提綱》，並成立新的指揮機構……",
+        question: "1966年5月16日，哪份文件通過並設立「中央文革小組」，標誌著「文化大革命」正式展開？",
+        options: ["A. 《二月提綱》", "B. 《五一六通知》", "C. 《十六條》", "D. 《論十大關係》"],
+        answer: 1, // B
+        explanation: "1966年5月16日，中央政治局通過《五一六通知》，撤銷《二月提綱》與解散「文革五人小組」，另設以陳伯達、江青為首的「中央文革小組」，標誌文革正式展開。"
+      },
+      {
+        id: 6,
+        zone: "第二階段：林彪冒升",
+        monster: "九大黨章靈",
+        dialogue: "「文革」期間人人手執一本紅寶書，早請示、晚匯報，是誰藉個人崇拜於1969年「九大」成為接班人？",
+        question: "1969年4月中共「九大」將林彪列為接班人。此前他透過大力發行哪本著作來鼓吹對毛澤東的個人崇拜？",
+        options: ["A. 《毛主席語錄》", "B. 《新民主主義論》", "C. 《海瑞罷官》", "D. 《實踐論》"],
+        answer: 0, // A
+        explanation: "林彪於「文革」期間大力發行《毛主席語錄》（紅寶書），鼓吹「早請示、晚匯報」等個人崇拜儀式，因而深得毛澤東信任，於1969年「九大」被寫入黨章成為接班人。"
+      },
+      {
+        id: 7,
+        zone: "第三階段：四人幫奪權",
+        monster: "批林批孔碑靈",
+        dialogue: "林彪死後，務實幹部一度回朝。1974年，江青等人卻借「批林批孔」加上「批周公」，矛頭直指何人？",
+        question: "1974年，四人幫發起「批林批孔」運動並批判「現代大儒」，實際上是為了打擊哪位國務院總理？",
+        options: ["A. 劉少奇", "B. 彭德懷", "C. 周恩來", "D. 華國鋒"],
+        answer: 2, // C
+        explanation: "林彪事件後周恩來主持日常工作並起用務實幹部。1974年江青等人發起「批林批孔」並加上「批周公」，把政治矛頭直指國務院總理周恩來。"
+      },
+      {
+        id: 8,
+        zone: "第三階段：十年浩劫影響",
+        monster: "三信迷霧妖",
+        dialogue: "「文革」暴露了權力鬥爭與動亂，令人民對政權與社會主義產生懷疑，史稱「三信危機」……",
+        question: "根據課本，「文化大革命」在政治上使民眾中出現「三信危機」，所謂「三信」是指哪三方面？",
+        options: ["A. 信譽、信義、信息", "B. 信仰、信任、信心", "C. 信念、信守、信賴", "D. 信用、信條、信服"],
+        answer: 1, // B
+        explanation: "「文革」暴露中共的黑暗面及林彪、四人幫奪權事件，令民眾對中共及社會主義產生懷疑，在民眾中出現「信仰、信任、信心」的「三信危機」。"
+      }
+    ];
+
+    // Optional historical lore plaques (inspectable objects with textbook nuggets)
+    const LORE_PLAQUES = [
+      {
+        id: "lore1",
+        zoneIndex: 1,
+        x: 3,
+        y: 8,
+        title: "紅衛兵與「破四舊」",
+        body: "1966年5月，北京大學聶元梓貼出第一張大字報；清華附中學生隨後成立「紅衛兵」。同年8月毛澤東在天安門接見紅衛兵大串連，紅衛兵高呼「破四舊、立四新」（舊思想、舊文化、舊風俗、舊習慣），到處搗毀文物古跡（如山東曲阜孔廟），並衝擊黨政機關。"
+      },
+      {
+        id: "lore2",
+        zoneIndex: 2,
+        x: 22,
+        y: 17,
+        title: "知識青年「上山下鄉」",
+        body: "全國武鬥過後，1968年底毛澤東為恢復秩序並解決城市青年失業問題，號召知識青年「上山下鄉」，接受貧下中農再教育。整個「文革」期間超過二千萬知青被送到農村與邊疆，造成無數家庭分離及整整一代青年學業中斷。"
+      },
+      {
+        id: "lore3",
+        zoneIndex: 3,
+        x: 36,
+        y: 11,
+        title: "「四五天安門事件」與文教摧殘",
+        body: "文教方面，「文革」期間知識分子被稱為「臭老九」，高考制度被廢除，全國只准演出八部「樣板戲」。1976年1月周恩來逝世後，4月清明節北京市民齊集天安門悼念，卻遭四人幫鎮壓，鄧小平被撤職，史稱「四五天安門事件」。"
+      }
+    ];
+
+    // =========================================================================
+    // 2. RETRO 8-BIT WEB AUDIO SYNTHESIZER (Zero External Assets)
+    // =========================================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (muted) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          ctx = new AudioCtx();
+        }
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function tone(freq, duration, type = "square", delay = 0, vol = 0.08, slideTo = null) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+      }
+
+      return {
+        init() { ensureCtx(); },
+        isMuted() { return muted; },
+        toggleMute() {
+          muted = !muted;
+          if (!muted) ensureCtx();
+          return muted;
+        },
+        prompt() {
+          tone(523.25, 0.06, "square", 0, 0.06);
+          tone(783.99, 0.09, "square", 0.05, 0.06);
+        },
+        slash() {
+          tone(760, 0.12, "sawtooth", 0, 0.09, 140);
+          tone(1046, 0.08, "triangle", 0.04, 0.07, 420);
+        },
+        correct() {
+          tone(523.25, 0.09, "square", 0.00, 0.07);
+          tone(659.25, 0.09, "square", 0.08, 0.07);
+          tone(783.99, 0.09, "square", 0.16, 0.07);
+          tone(1046.5, 0.22, "square", 0.24, 0.08);
+        },
+        wrong() {
+          tone(185, 0.14, "sawtooth", 0.00, 0.09, 120);
+          tone(130, 0.22, "square", 0.12, 0.09, 85);
+        },
+        pickup() {
+          tone(659.25, 0.07, "triangle", 0.00, 0.09);
+          tone(987.77, 0.14, "triangle", 0.07, 0.09);
+        },
+        unlock() {
+          const notes = [587.33, 659.25, 783.99, 880.0, 1174.66];
+          notes.forEach((n, i) => tone(n, 0.11, "square", i * 0.07, 0.07));
+        },
+        victory() {
+          const melody = [
+            [523.25, 0.00, 0.11],
+            [523.25, 0.12, 0.11],
+            [523.25, 0.24, 0.11],
+            [659.25, 0.36, 0.24],
+            [587.33, 0.62, 0.12],
+            [659.25, 0.76, 0.12],
+            [783.99, 0.90, 0.36],
+            [1046.5, 1.28, 0.45]
+          ];
+          melody.forEach(([f, d, len]) => tone(f, len, "square", d, 0.08));
+        }
+      };
+    })();
+
+    // =========================================================================
+    // 3. PROCEDURAL PIXEL ART SPRITE DEFINITIONS (16x16 Grids, Zero Assets)
+    // =========================================================================
+    const PALETTE = {
+      ".": null,
+      "k": "#1a1714", // ink black
+      "w": "#f2ead7", // rice paper white
+      "p": "#e8dfc8", // warm paper
+      "s": "#d7c39c", // skin / parchment
+      "g": "#2c4a3e", // bamboo green
+      "G": "#4a7a66", // jade bamboo highlight
+      "r": "#b83b3b", // cinnabar red
+      "R": "#e35656", // bright red
+      "y": "#d4a24c", // gold
+      "Y": "#f7d77e", // bright gold
+      "b": "#3b5e7a", // slate blue
+      "B": "#6396bd", // sky blue
+      "t": "#7a5330", // wood brown
+      "h": "#6e6a5f", // stone gray
+      "H": "#9c978b", // light stone
+      "m": "#3d2d3d", // dark plum shadow
+      "c": "#3fa893"  // mystical portal cyan-jade
+    };
+
+    // Player (Time Guardian in traditional robes) - 2 walk frames
+    const PLAYER_FRAMES = [
+      [
+        "......kkkk......",
+        ".....kGGGGk.....",
+        ".....kssssk.....",
+        "....ksykyskk....",
+        ".....kssssk.....",
+        "....kwwwwwwk....",
+        "...kwggggggwk...",
+        "...kggYYYYggk...",
+        "..kgggrrrrgggk..",
+        "..kssgwwwwgssk..",
+        "...kkggggggkk...",
+        "....kggggggk....",
+        "....kgk..kgk....",
+        "....kwk..kwk....",
+        "....kkk..kkk....",
+        "................"
+      ],
+      [
+        "......kkkk......",
+        ".....kGGGGk.....",
+        ".....kssssk.....",
+        "....ksykyskk....",
+        ".....kssssk.....",
+        "....kwwwwwwk....",
+        "...kwggggggwk...",
+        "...kggYYYYggk...",
+        "..kgggrrrrgggk..",
+        "..kssgwwwwgssk..",
+        "...kkggggggkk...",
+        "....kggggggk....",
+        "...kgk....kgk...",
+        "...kwk....kwk...",
+        "...kkk....kkk...",
+        "................"
+      ]
+    ];
+
+    // Monster Sprites mapped by monster ID or visual archetype
+    const MONSTER_SPRITES = {
+      1: [ // 海瑞罷官神獸 (Opera Mask Demon)
+        "...kk......kk...",
+        "..kYYk....kYYk..",
+        "..krrkkkkkkrrk..",
+        ".krwwwwwwwwwrk..",
+        ".krwkkwwwwkkrk..",
+        ".krwkRwwwwRkrk..",
+        ".krwwwwrrwwwwk..",
+        ".krrwwrrrrwwrk..",
+        "..krrwkkkkwrrk..",
+        "..kYYrrrrrrYYk..",
+        ".kggggggggggggk.",
+        ".kgYYggrrggYYgk.",
+        "..kgggrrrrgggk..",
+        "...krrk..krrk...",
+        "..kkkk....kkkk..",
+        "................"
+      ],
+      2: [ // 大字報石碑 (Big-Character Poster Stele)
+        "....kkkkkkkk....",
+        "...kHHHHHHHHk...",
+        "..kHhwwwwwwhHk..",
+        "..kHkwRRRRwkHk..",
+        "..kHkwRkkRwkHk..",
+        "..kHkwwwwwwkHk..",
+        "..kHkwrrrrwkHk..",
+        "..kHkwwkkwwkHk..",
+        "..kHkwRRRRwkHk..",
+        "..kHkwwwwwwkHk..",
+        "..kHHkkkkkkHHk..",
+        "..kHHHHHHHHHHk..",
+        ".khhhhhhhhhhhhk.",
+        ".kHHHHHHHHHHHHk.",
+        ".kkkkkkkkkkkkkk.",
+        "................"
+      ],
+      3: [ // 九一三機影 (Trident Jet Shadow)
+        ".......kk.......",
+        "......kmmk......",
+        "......kmrk......",
+        ".....kmmmmk.....",
+        "...kkmmmmmmkk...",
+        "..kmmRRRRRRmmk..",
+        ".kmmmmmmmmmmmmk.",
+        "kmmhhmmmmmmhhmmk",
+        "kkkkkkkkkkkkkkkk",
+        ".....kmmmmk.....",
+        "....kmmYYmmk....",
+        "...kmmm..mmmk...",
+        "..kmmk....kmmk..",
+        ".kkkk......kkkk.",
+        "................",
+        "................"
+      ],
+      4: [ // 四人幫傀儡 (Four-Armed Puppet)
+        "..kk..kkkk..kk..",
+        ".krrkkmmmmkkrrk.",
+        "..kkmwwwwwwmkk..",
+        "...kmwkRRkwmk...",
+        "..kkmmwwwwmmkk..",
+        ".kRmmrrrrrrmmRk.",
+        "kRmmrYYYYYYrmmRk",
+        "kk.kmrrrrrrmk.kk",
+        ".kRmggggggggmRk.",
+        ".kk.kggmmggk.kk.",
+        "....kmm..mmk....",
+        "...kmrk..krmk...",
+        "...kkk....kkk...",
+        "................",
+        "................",
+        "................"
+      ],
+      5: [ // 五一六戰鼓 (War Drum & Seal)
+        "....kkkkkkkk....",
+        "..kkYYYYYYYYkk..",
+        ".kYYrrrrrrrrYYk.",
+        "kYrrrrrrrrrrrrYk",
+        "kYrwwYYYYYYwwrYk",
+        "kYrwrrrrrrrrwrYk",
+        "kYrwrrYYYYrrwrYk",
+        "kYrwwYYYYYYwwrYk",
+        "kYrrrrrrrrrrrrYk",
+        ".kYYrrrrrrrrYYk.",
+        "..kkYYYYYYYYkk..",
+        "...kttkkkkttk...",
+        "..kttk....kttk..",
+        "..kkk......kkk..",
+        "................",
+        "................"
+      ],
+      6: [ // 九大黨章靈 (Red Book Spirit)
+        "...kkkkkkkkkk...",
+        "..kRRRRRRRRRRk..",
+        ".kRRYYYYYYYYRRk.",
+        ".kRrYkkkkkkYrRk.",
+        ".kRrYkYYYYkYrRk.",
+        ".kRrYkrYYrkYrRk.",
+        ".kRrYkkkkkkYrRk.",
+        ".kRRRRRRRRRRRRk.",
+        ".kRRrrrrrrrrRRk.",
+        "..krrrrrrrrrrk..",
+        "..kRwwrrrrwwRk..",
+        "...kRwwkkwwRk...",
+        "...krrrrrrrrk...",
+        "....kk....kk....",
+        "................",
+        "................"
+      ],
+      7: [ // 批林批孔碑靈 (Broken Bamboo Scroll Wraith)
+        "...kkkk..kkkk...",
+        "..ksssskkssssk..",
+        "..ksrskkkksrsk..",
+        "..ksskkkkkkssk..",
+        "..kmmssssssmmk..",
+        ".kmmssRRRRssmmk.",
+        ".kmmsmmmmmmmsmk.",
+        "..kmmssssssmmk..",
+        "...kmttttttmk...",
+        "..kmtYYYYYYtmk..",
+        "..kmttttttttmk..",
+        "...kmmmmmmmmk...",
+        "....kmm..mmk....",
+        "................",
+        "................",
+        "................"
+      ],
+      8: [ // 三信迷霧妖 (Three-Eyed Fog Phantom)
+        ".....kkkkkk.....",
+        "...kkmmmmmmkk...",
+        "..kmmGGGGGGmmk..",
+        ".kmGGkkkkkkGGmk.",
+        ".kmGkRmkRmRkGmk.",
+        ".kmGkkkkkkkkGmk.",
+        ".kmGGGGccGGGGmk.",
+        "..kmmGGccGGmmk..",
+        ".kmmGGGGGGGGmmk.",
+        "kmmGGmmGGmmGGmmk",
+        "kmGGk.kmmk.kGGmk",
+        ".kkk..kkkk..kkk.",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    };
+
+    const ELIXIR_SPRITE = [
+      "......kkkk......",
+      ".....kYYYYk.....",
+      "......krrk......",
+      ".....kGGGGk.....",
+      "....kGccccGk....",
+      "....kGccwwGk....",
+      ".....kGGGGk.....",
+      "....kGGGGGGk....",
+      "...kGGccccGGk...",
+      "...kGGcwwcGGk...",
+      "...kGGccccGGk...",
+      "...kGGGGGGGGk...",
+      "....kGGGGGGk....",
+      ".....kkkkkk.....",
+      "................",
+      "................"
+    ];
+
+    const LORE_SPRITE = [
+      "................",
+      "...kkkkkkkkkk...",
+      "..kYYssssssYYk..",
+      "..kYYskkkksYYk..",
+      "...kksssssskk...",
+      "....ksrkkrsk....",
+      "....kssssssk....",
+      "....kskkkssk....",
+      "....kssssssk....",
+      "....ksrrrrsk....",
+      "...kksssssskk...",
+      "..kYYssssssYYk..",
+      "..kYYssssssYYk..",
+      "...kkkkkkkkkk...",
+      "................",
+      "................"
+    ];
+
+    function drawPixelSprite(ctx, grid, dx, dy, px = 2, flashColor = null) {
+      for (let r = 0; r < grid.length; r++) {
+        const row = grid[r];
+        for (let c = 0; c < row.length; c++) {
+          const ch = row[c];
+          if (ch === "." || !PALETTE[ch]) continue;
+          ctx.fillStyle = flashColor || PALETTE[ch];
+          ctx.fillRect(dx + c * px, dy + r * px, px, px);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. PROCEDURAL TILEMAP & 3-ZONE WORLD DEFINITION (48 x 24 tiles @ 32px)
+    // =========================================================================
+    const TILE = 32;
+    const MAP_COLS = 48;
+    const MAP_ROWS = 24;
+
+    // Tile codes:
+    // 0: Courtyard flagstone (walkable)
+    // 1: Stone brick wall (solid)
+    // 2: Bamboo forest (solid)
+    // 3: Crimson Pavilion / Roof wall (solid)
+    // 4: Lotus Pond water (solid)
+    // 5: Wooden Bridge (walkable)
+    // 6: Garden earth path (walkable)
+    // 7: Seal Gate 1 (solid until Zone 1 cleared)
+    // 8: Seal Gate 2 (solid until Zone 2 cleared)
+    // 9: Seal Gate 3 / Final Barrier (solid until Zone 3 cleared)
+    // 10: Sanctum Gold Floor (walkable)
+
+    function createTileCache() {
+      const cache = {};
+      function makeTile(id, painter) {
+        const c = document.createElement("canvas");
+        c.width = TILE;
+        c.height = TILE;
+        const g = c.getContext("2d");
+        painter(g);
+        cache[id] = c;
+      }
+
+      // 0: Rice-stone courtyard
+      makeTile(0, (g) => {
+        g.fillStyle = "#d9ceb4";
+        g.fillRect(0, 0, 32, 32);
+        g.fillStyle = "#cec0a2";
+        g.fillRect(0, 15, 32, 2);
+        g.fillRect(15, 0, 2, 16);
+        g.fillRect(30, 16, 2, 16);
+        g.fillStyle = "#e4dbc5";
+        g.fillRect(2, 2, 11, 11);
+        g.fillRect(18, 18, 10, 10);
+      });
+
+      // 1: Ancient gray stone wall
+      makeTile(1, (g) => {
+        g.fillStyle = "#4d4942";
+        g.fillRect(0, 0, 32, 32);
+        g.fillStyle = "#6e695f";
+        g.fillRect(2, 2, 13, 12);
+        g.fillRect(17, 2, 13, 12);
+        g.fillRect(8, 16, 15, 12);
+        g.fillRect(0, 16, 6, 12);
+        g.fillRect(25, 16, 7, 12);
+        g.fillStyle = "#8f897c";
+        g.fillRect(2, 2, 13, 3);
+        g.fillRect(17, 2, 13, 3);
+        g.fillStyle = "#2b2824";
+        g.fillRect(0, 29, 32, 3);
+      });
+
+      // 2: Bamboo Forest
+      makeTile(2, (g) => {
+        g.fillStyle = "#1d332a";
+        g.fillRect(0, 0, 32, 32);
+        // Bamboo stalks
+        g.fillStyle = "#2c4a3e";
+        g.fillRect(4, 2, 6, 28);
+        g.fillRect(20, 4, 6, 26);
+        g.fillStyle = "#487562";
+        g.fillRect(5, 2, 3, 28);
+        g.fillRect(21, 4, 3, 26);
+        // Joints
+        g.fillStyle = "#15261f";
+        g.fillRect(4, 10, 6, 2);
+        g.fillRect(4, 21, 6, 2);
+        g.fillRect(20, 13, 6, 2);
+        g.fillRect(20, 23, 6, 2);
+        // Leaves
+        g.fillStyle = "#5c947b";
+        g.fillRect(9, 4, 6, 3);
+        g.fillRect(14, 14, 6, 3);
+        g.fillRect(1, 16, 4, 3);
+      });
+
+      // 3: Crimson Pavilion / Roof
+      makeTile(3, (g) => {
+        g.fillStyle = "#2e2824";
+        g.fillRect(0, 0, 32, 32);
+        g.fillStyle = "#b83b3b";
+        g.fillRect(0, 12, 32, 20);
+        g.fillStyle = "#8a2727";
+        g.fillRect(2, 16, 28, 14);
+        // Gold roof trim
+        g.fillStyle = "#d4a24c";
+        g.fillRect(0, 10, 32, 3);
+        g.fillRect(4, 14, 4, 18);
+        g.fillRect(24, 14, 4, 18);
+        // Roof ribs
+        g.fillStyle = "#473e37";
+        for (let i = 2; i < 32; i += 6) {
+          g.fillRect(i, 0, 3, 10);
+        }
+      });
+
+      // 4: Lotus Pond
+      makeTile(4, (g) => {
+        g.fillStyle = "#275456";
+        g.fillRect(0, 0, 32, 32);
+        g.fillStyle = "#367375";
+        g.fillRect(4, 6, 10, 2);
+        g.fillRect(16, 22, 11, 2);
+        // Lilypad
+        g.fillStyle = "#3f7d58";
+        g.fillRect(16, 8, 10, 8);
+        g.fillStyle = "#275456";
+        g.fillRect(20, 8, 2, 4);
+        // Pink lotus bud
+        g.fillStyle = "#e07a8e";
+        g.fillRect(19, 10, 4, 4);
+      });
+
+      // 5: Wooden Bridge
+      makeTile(5, (g) => {
+        g.fillStyle = "#275456";
+        g.fillRect(0, 0, 32, 32);
+        g.fillStyle = "#7d522c";
+        g.fillRect(0, 2, 32, 28);
+        g.fillStyle = "#9c6a3e";
+        for (let x = 1; x < 32; x += 6) {
+          g.fillRect(x, 4, 4, 24);
+        }
+        g.fillStyle = "#543419";
+        g.fillRect(0, 2, 32, 3);
+        g.fillRect(0, 27, 32, 3);
+      });
+
+      // 6: Garden Dirt Path
+      makeTile(6, (g) => {
+        g.fillStyle = "#c9b791";
+        g.fillRect(0, 0, 32, 32);
+        g.fillStyle = "#baa57c";
+        g.fillRect(5, 6, 4, 3);
+        g.fillRect(21, 18, 5, 3);
+        g.fillRect(10, 24, 4, 2);
+      });
+
+      // 7, 8, 9: Seal Gates (Cinnabar Talisman Barrier)
+      [7, 8, 9].forEach((gid) => {
+        makeTile(gid, (g) => {
+          g.fillStyle = "#362b26";
+          g.fillRect(0, 0, 32, 32);
+          g.fillStyle = "#b83b3b";
+          g.fillRect(4, 0, 6, 32);
+          g.fillRect(22, 0, 6, 32);
+          g.fillStyle = "#d4a24c";
+          g.fillRect(0, 8, 32, 3);
+          g.fillRect(0, 21, 32, 3);
+          // Talisman seal paper in center
+          g.fillStyle = "#f2ead7";
+          g.fillRect(12, 6, 8, 20);
+          g.fillStyle = "#b83b3b";
+          g.fillRect(14, 9, 4, 14);
+        });
+      });
+
+      // 10: Sanctum Gold Floor
+      makeTile(10, (g) => {
+        g.fillStyle = "#e8dfc8";
+        g.fillRect(0, 0, 32, 32);
+        g.fillStyle = "#d4a24c";
+        g.fillRect(0, 0, 32, 2);
+        g.fillRect(0, 30, 32, 2);
+        g.fillStyle = "#c9b892";
+        g.fillRect(6, 6, 20, 20);
+        g.fillStyle = "#e8dfc8";
+        g.fillRect(9, 9, 14, 14);
+      });
+
+      return cache;
+    }
+
+    function buildWorldMap() {
+      const grid = Array.from({ length: MAP_ROWS }, () => Array(MAP_COLS).fill(0));
+
+      // Outer border: bamboo & stone
+      for (let r = 0; r < MAP_ROWS; r++) {
+        for (let c = 0; c < MAP_COLS; c++) {
+          if (r === 0 || r === MAP_ROWS - 1 || c === 0 || c === MAP_COLS - 1) {
+            grid[r][c] = (c % 2 === 0 || r % 3 === 0) ? 2 : 1;
+          }
+        }
+      }
+
+      // Zone dividers:
+      // Col 15 divides Zone 1 & Zone 2
+      for (let r = 1; r < MAP_ROWS - 1; r++) {
+        grid[r][15] = (r % 2 === 0) ? 2 : 1;
+      }
+      grid[11][15] = 7;
+      grid[12][15] = 7;
+
+      // Col 31 divides Zone 2 & Zone 3
+      for (let r = 1; r < MAP_ROWS - 1; r++) {
+        grid[r][31] = (r % 2 === 0) ? 3 : 1;
+      }
+      grid[11][31] = 8;
+      grid[12][31] = 8;
+
+      // Col 43 divides Zone 3 arena and Final Portal Sanctum
+      for (let r = 1; r < MAP_ROWS - 1; r++) {
+        grid[r][43] = 3;
+      }
+      grid[11][43] = 9;
+      grid[12][43] = 9;
+
+      // Zone 1 features (cols 1..14)
+      // Opera Pavilion in NW (cols 3..8, rows 2..3)
+      for (let c = 3; c <= 8; c++) grid[2][c] = 3;
+      for (let r = 3; r <= 7; r++) {
+        for (let c = 3; c <= 8; c++) grid[r][c] = 6;
+      }
+      // Decorative bamboo clumps in Zone 1
+      [[2, 10], [3, 10], [9, 4], [10, 4], [4, 17], [4, 18], [11, 17], [11, 18]].forEach(([c, r]) => {
+        grid[r][c] = 2;
+      });
+      // Main path across Zone 1
+      for (let c = 2; c <= 14; c++) {
+        grid[11][c] = 6;
+        grid[12][c] = 6;
+      }
+      // Southern Poster Wall
+      for (let c = 6; c <= 10; c++) grid[16][c] = 1;
+
+      // Zone 2 features (cols 16..30)
+      // Central Lotus Pond (cols 20..25, rows 9..14) with wooden bridge at row 12? No, make bridge across pond OR paths above/below!
+      for (let r = 9; r <= 14; r++) {
+        for (let c = 20; c <= 25; c++) {
+          grid[r][c] = 4;
+        }
+      }
+      // Wooden bridge across the pond at rows 11-12!
+      for (let c = 20; c <= 25; c++) {
+        grid[11][c] = 5;
+        grid[12][c] = 5;
+      }
+      // North & South walkways in Zone 2
+      for (let c = 17; c <= 29; c++) {
+        grid[5][c] = 6;
+        grid[18][c] = 6;
+      }
+      for (let r = 5; r <= 18; r++) {
+        grid[r][18] = 6;
+        grid[r][27] = 6;
+      }
+      // Stone pillars
+      [[20, 3], [24, 3], [20, 20], [24, 20]].forEach(([c, r]) => {
+        grid[r][c] = 1;
+      });
+
+      // Zone 3 features (cols 32..42)
+      // Crimson pavilions north and south
+      for (let c = 34; c <= 39; c++) {
+        grid[2][c] = 3;
+        grid[21][c] = 3;
+      }
+      for (let c = 32; c <= 42; c++) {
+        grid[11][c] = 6;
+        grid[12][c] = 6;
+      }
+      for (let r = 4; r <= 19; r++) {
+        grid[r][36] = 6;
+      }
+      [[34, 8], [34, 15], [39, 8], [39, 15]].forEach(([c, r]) => {
+        grid[r][c] = 1;
+      });
+
+      // Final Sanctum (cols 44..46)
+      for (let r = 2; r < MAP_ROWS - 1; r++) {
+        for (let c = 44; c <= 46; c++) {
+          grid[r][c] = 10;
+        }
+      }
+      for (let r = 2; r <= 8; r++) {
+        grid[r][44] = 2;
+        grid[23 - r][44] = 2;
+      }
+
+      return grid;
+    }
+
+    // =========================================================================
+    // 5. GAME STATE & ENTITY PLACEMENT
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const battleCanvas = document.getElementById("battleCanvas");
+    const bCtx = battleCanvas.getContext("2d");
+
+    const TILE_CACHE = createTileCache();
+    let worldGrid = buildWorldMap();
+
+    const ZONE_NAMES = {
+      1: "第一卷：文革導火線與爆發 (1965–1969)",
+      2: "第二卷：林彪崛起與九一三 (1969–1971)",
+      3: "第三卷：四人幫與歷史歸正 (1971–1976)"
+    };
+
+    const ZONE_SLOTS = {
+      1: { normal: [{ x: 5, y: 5 }, { x: 8, y: 18 }, { x: 10, y: 6 }, { x: 5, y: 14 }], boss: { x: 13, y: 11 } },
+      2: { normal: [{ x: 22, y: 5 }, { x: 18, y: 18 }, { x: 27, y: 6 }], boss: { x: 29, y: 11 } },
+      3: { normal: [{ x: 36, y: 5 }, { x: 37, y: 18 }, { x: 34, y: 11 }], boss: { x: 41, y: 11 } }
+    };
+
+    function parseZoneIndex(zoneStr) {
+      if (!zoneStr) return 1;
+      if (zoneStr.includes("二") || zoneStr.includes("2")) return 2;
+      if (zoneStr.includes("三") || zoneStr.includes("3")) return 3;
+      return 1;
+    }
+
+    let state = null;
+
+    function initGameState() {
+      worldGrid = buildWorldMap();
+
+      // Group quests by zone and assign map coordinates
+      const byZone = { 1: [], 2: [], 3: [] };
+      GAME_QUEST_BANK.forEach((q) => {
+        byZone[parseZoneIndex(q.zone)].push(q);
+      });
+
+      const monsters = [];
+      [1, 2, 3].forEach((z) => {
+        const list = byZone[z];
+        const slots = ZONE_SLOTS[z];
+        list.forEach((q, idx) => {
+          const isLast = idx === list.length - 1;
+          const pos = isLast
+            ? slots.boss
+            : slots.normal[idx % slots.normal.length];
+          monsters.push({
+            quest: q,
+            zoneIndex: z,
+            isZoneBoss: isLast,
+            x: pos.x * TILE,
+            y: pos.y * TILE,
+            spriteId: MONSTER_SPRITES[q.id] ? q.id : ((q.id % 8) + 1),
+            defeated: false
+          });
+        });
+      });
+
+      const loreItems = LORE_PLAQUES.map((l) => ({
+        ...l,
+        x: l.x * TILE,
+        y: l.y * TILE,
+        read: false
+      }));
+
+      state = {
+        started: false,
+        paused: true,
+        finished: false,
+        player: {
+          x: 2 * TILE,
+          y: 11.5 * TILE,
+          w: 32,
+          h: 32,
+          speed: 145,
+          dir: "right",
+          walkTimer: 0,
+          hp: 3,
+          maxHp: 3,
+          stones: 0,
+          xp: 0
+        },
+        monsters,
+        elixirs: [],
+        loreItems,
+        portal: { x: 45 * TILE, y: 11.5 * TILE },
+        gatesOpen: { 1: false, 2: false, 3: false },
+        particles: [],
+        floatingTexts: [],
+        elapsedSec: 0,
+        totalAnswers: 0,
+        correctAnswers: 0,
+        missedIds: new Set(),
+        activeMonster: null,
+        activeLore: null,
+        battleAnim: {
+          slashTimer: 0,
+          playerHitTimer: 0,
+          monsterDead: false,
+          clock: 0
+        },
+        modalOpenTime: 0,
+        nearbyTarget: null
+      };
+
+      checkAndOpenGates(false);
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 6. REALM TITLES, HUD & TOASTS
+    // =========================================================================
+    function getRealmTitle(xp) {
+      if (xp >= 700) return "大乘圓滿";
+      if (xp >= 500) return "元嬰境";
+      if (xp >= 300) return "金丹境";
+      if (xp >= 150) return "築基期";
+      return "練氣期";
+    }
+
+    function formatTime(sec) {
+      const s = Math.floor(sec);
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, duration = 2600) {
+      const el = document.getElementById("toastBanner");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), duration);
+    }
+
+    function updateHUD() {
+      const p = state.player;
+      const zoneCol = Math.floor((p.x + 16) / TILE);
+      const currentZone = zoneCol <= 15 ? 1 : zoneCol <= 31 ? 2 : 3;
+
+      document.getElementById("hudRealm").textContent = getRealmTitle(p.xp);
+      document.getElementById("hudZone").textContent = ZONE_NAMES[currentZone];
+
+      const hearts = "♥".repeat(p.hp) + "♡".repeat(Math.max(0, p.maxHp - p.hp));
+      document.getElementById("hudHp").textContent = hearts;
+      document.getElementById("hudStones").textContent = p.stones;
+      document.getElementById("hudXp").textContent = p.xp;
+
+      const defeated = state.monsters.filter((m) => m.defeated).length;
+      document.getElementById("hudProgress").textContent = `${defeated}/${state.monsters.length}`;
+      document.getElementById("hudTimer").textContent = formatTime(state.elapsedSec);
+    }
+
+    // =========================================================================
+    // 7. INPUT HANDLING (Keyboard + Virtual D-Pad + Canvas Tap)
+    // =========================================================================
+    const keys = { up: false, down: false, left: false, right: false };
+
+    function setDirKey(key, val) {
+      if (key === "ArrowUp" || key === "w" || key === "W") keys.up = val;
+      if (key === "ArrowDown" || key === "s" || key === "S") keys.down = val;
+      if (key === "ArrowLeft" || key === "a" || key === "A") keys.left = val;
+      if (key === "ArrowRight" || key === "d" || key === "D") keys.right = val;
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+        e.preventDefault();
+      }
+      SoundFX.init();
+      setDirKey(e.key, true);
+
+      // Modal keyboard shortcuts
+      if (document.getElementById("battleModal").classList.contains("open")) {
+        if (performance.now() - state.modalOpenTime < 280) return;
+        const contBtn = document.getElementById("btnBattleContinue");
+        if (contBtn.style.display !== "none" && (e.key === " " || e.key === "Enter")) {
+          closeBattleModalAndContinue();
+          return;
+        }
+        const num = parseInt(e.key, 10);
+        if (num >= 1 && num <= 4) {
+          const btns = document.querySelectorAll("#battleOptions .option-btn");
+          if (btns[num - 1] && !btns[num - 1].disabled) {
+            btns[num - 1].click();
+          }
+        }
+        return;
+      }
+
+      if (document.getElementById("loreModal").classList.contains("open")) {
+        if (e.key === " " || e.key === "Enter") closeLoreModal();
+        return;
+      }
+
+      if (!state.started || state.paused) return;
+
+      if (e.key === " " || e.key === "Enter") {
+        handleInteract();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      setDirKey(e.key, false);
+    });
+
+    // Clear stuck keys on window blur
+    window.addEventListener("blur", () => {
+      keys.up = keys.down = keys.left = keys.right = false;
+    });
+
+    // Virtual D-Pad Pointer Events (works smoothly for touch & mouse)
+    document.querySelectorAll(".dpad-btn").forEach((btn) => {
+      const dir = btn.dataset.dir;
+      const press = (e) => {
+        e.preventDefault();
+        SoundFX.init();
+        keys[dir] = true;
+        btn.classList.add("active");
+      };
+      const release = (e) => {
+        e.preventDefault();
+        keys[dir] = false;
+        btn.classList.remove("active");
+      };
+      btn.addEventListener("pointerdown", press);
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("pointerleave", release);
+    });
+
+    document.getElementById("btnTouchAction").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      SoundFX.init();
+      if (state.started && !state.paused) handleInteract();
+    });
+
+    // Tap directly on canvas to interact when prompt is active
+    canvas.addEventListener("pointerdown", () => {
+      SoundFX.init();
+      if (state.started && !state.paused && state.nearbyTarget) {
+        handleInteract();
+      }
+    });
+
+    // =========================================================================
+    // 8. COLLISION, GATE UNLOCKING & INTERACTIONS
+    // =========================================================================
+    function isTileSolid(col, row) {
+      if (col < 0 || col >= MAP_COLS || row < 0 || row >= MAP_ROWS) return true;
+      const t = worldGrid[row][col];
+      if (t === 1 || t === 2 || t === 3 || t === 4) return true;
+      if (t === 7 && !state.gatesOpen[1]) return true;
+      if (t === 8 && !state.gatesOpen[2]) return true;
+      if (t === 9 && !state.gatesOpen[3]) return true;
+      return false;
+    }
+
+    function collidesWorld(nx, ny, w, h) {
+      const left = Math.floor((nx + 6) / TILE);
+      const right = Math.floor((nx + w - 6) / TILE);
+      const top = Math.floor((ny + 10) / TILE);
+      const bottom = Math.floor((ny + h - 2) / TILE);
+      for (let r = top; r <= bottom; r++) {
+        for (let c = left; c <= right; c++) {
+          if (isTileSolid(c, r)) return true;
+        }
+      }
+      return false;
+    }
+
+    function spawnBurstParticles(wx, wy, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 40 + Math.random() * 90;
+        state.particles.push({
+          x: wx + 16,
+          y: wy + 16,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8,
+          color,
+          size: 3 + Math.random() * 3
+        });
+      }
+    }
+
+    function addFloatingText(wx, wy, text, color = "#f7d77e") {
+      state.floatingTexts.push({
+        x: wx + 16,
+        y: wy,
+        text,
+        color,
+        life: 1.3
+      });
+    }
+
+    function checkAndOpenGates(playSfx = true) {
+      [1, 2, 3].forEach((z) => {
+        if (state.gatesOpen[z]) return;
+        const zoneMonsters = state.monsters.filter((m) => m.zoneIndex === z);
+        const allCleared = zoneMonsters.every((m) => m.defeated);
+        if (allCleared) {
+          state.gatesOpen[z] = true;
+          const gateCol = z === 1 ? 15 : z === 2 ? 31 : 43;
+          worldGrid[11][gateCol] = 6;
+          worldGrid[12][gateCol] = 6;
+          spawnBurstParticles(gateCol * TILE, 11.5 * TILE, "#f2cb73", 22);
+          if (playSfx) {
+            SoundFX.unlock();
+            if (z < 3) {
+              showToast(`✨ 第${z === 1 ? "一" : "二"}封印閘門已開啟！可前往下一卷！`);
+            } else {
+              showToast("🌟 最終結界解除！請踏入東方「時空歸正法陣」！", 3500);
+            }
+          }
+        }
+      });
+    }
+
+    function findNearbyTarget() {
+      const px = state.player.x + 16;
+      const py = state.player.y + 16;
+      const maxDist = 46;
+
+      // Priority 1: Active monsters
+      for (const m of state.monsters) {
+        if (m.defeated) continue;
+        const dist = Math.hypot((m.x + 16) - px, (m.y + 16) - py);
+        if (dist <= maxDist) return { type: "monster", data: m, label: m.quest.monster };
+      }
+
+      // Priority 2: Final Portal
+      const portalDist = Math.hypot((state.portal.x + 16) - px, (state.portal.y + 16) - py);
+      if (portalDist <= maxDist + 6) {
+        return { type: "portal", data: state.portal, label: "時空歸正法陣" };
+      }
+
+      // Priority 3: Lore plaques
+      for (const l of state.loreItems) {
+        const dist = Math.hypot((l.x + 16) - px, (l.y + 16) - py);
+        if (dist <= maxDist) return { type: "lore", data: l, label: l.title };
+      }
+
+      return null;
+    }
+
+    function handleInteract() {
+      const target = findNearbyTarget();
+      if (!target) return;
+
+      if (target.type === "monster") {
+        openBattleModal(target.data);
+      } else if (target.type === "lore") {
+        openLoreModal(target.data);
+      } else if (target.type === "portal") {
+        const remaining = state.monsters.filter((m) => !m.defeated).length;
+        if (remaining > 0) {
+          SoundFX.wrong();
+          showToast(`尚有 ${remaining} 個時空異象未淨化，無法啟動法陣！`);
+        } else {
+          triggerVictory();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 9. TURN-BASED BATTLE SCROLL MODAL & ANIMATIONS
+    // =========================================================================
+    function openBattleModal(monster) {
+      state.paused = true;
+      state.activeMonster = monster;
+      state.modalOpenTime = performance.now();
+      state.battleAnim = {
+        slashTimer: 0,
+        playerHitTimer: 0,
+        monsterDead: false,
+        clock: 0
+      };
+      keys.up = keys.down = keys.left = keys.right = false;
+
+      SoundFX.prompt();
+
+      const q = monster.quest;
+      document.getElementById("battleZone").textContent = q.zone;
+      document.getElementById("battleMonsterName").textContent = q.monster;
+      document.getElementById("battleDialogue").textContent = `「${q.dialogue}」`;
+      document.getElementById("battleQuestion").textContent = q.question;
+
+      const fb = document.getElementById("battleFeedback");
+      fb.className = "feedback-box";
+      fb.innerHTML = "";
+      document.getElementById("btnBattleContinue").style.display = "none";
+
+      const optsEl = document.getElementById("battleOptions");
+      optsEl.innerHTML = "";
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.textContent = optText;
+        btn.addEventListener("click", () => handleBattleAnswer(idx, btn));
+        optsEl.appendChild(btn);
+      });
+
+      document.getElementById("battleModal").classList.add("open");
+      renderBattleArena();
+    }
+
+    function handleBattleAnswer(selectedIndex, clickedBtn) {
+      const monster = state.activeMonster;
+      if (!monster || state.battleAnim.monsterDead) return;
+      const q = monster.quest;
+      const fb = document.getElementById("battleFeedback");
+      const scrollCard = document.getElementById("battleScrollCard");
+      const stageWrap = document.getElementById("stageWrap");
+
+      state.totalAnswers += 1;
+
+      if (selectedIndex === q.answer) {
+        // CORRECT ANSWER
+        state.correctAnswers += 1;
+        clickedBtn.classList.add("correct");
+        document.querySelectorAll("#battleOptions .option-btn").forEach((b) => {
+          b.disabled = true;
+        });
+
+        SoundFX.slash();
+        setTimeout(() => SoundFX.correct(), 110);
+
+        state.battleAnim.slashTimer = 0.55;
+        state.battleAnim.monsterDead = true;
+
+        // Screen shake
+        scrollCard.classList.remove("shake");
+        stageWrap.classList.remove("shake");
+        void scrollCard.offsetWidth;
+        scrollCard.classList.add("shake");
+        stageWrap.classList.add("shake");
+
+        const stoneGain = monster.isZoneBoss ? 35 : 20;
+        const xpGain = monster.isZoneBoss ? 120 : 80;
+        state.player.stones += stoneGain;
+        state.player.xp += xpGain;
+        updateHUD();
+
+        fb.className = "feedback-box success show";
+        fb.innerHTML = `<strong>✅ 正解！一劍破妄！</strong>（獲得 💎 ${stoneGain} 靈石、⚡ ${xpGain} XP）<br/><strong>史實解析：</strong>${q.explanation}`;
+        document.getElementById("btnBattleContinue").style.display = "block";
+      } else {
+        // INCORRECT ANSWER
+        state.missedIds.add(q.id);
+        clickedBtn.classList.add("wrong");
+        clickedBtn.disabled = true;
+
+        SoundFX.wrong();
+        state.battleAnim.playerHitTimer = 0.55;
+        state.player.hp = Math.max(0, state.player.hp - 1);
+        updateHUD();
+
+        scrollCard.classList.remove("shake");
+        stageWrap.classList.remove("shake");
+        void scrollCard.offsetWidth;
+        scrollCard.classList.add("shake");
+        stageWrap.classList.add("shake");
+
+        if (state.player.hp <= 0) {
+          fb.className = "feedback-box error show";
+          fb.innerHTML = "<strong>💥 氣血耗盡！</strong>時空反噬令你暫時退避調息……";
+          document.querySelectorAll("#battleOptions .option-btn").forEach((b) => (b.disabled = true));
+          setTimeout(() => {
+            document.getElementById("battleModal").classList.remove("open");
+            document.getElementById("reviveModal").classList.add("open");
+          }, 750);
+        } else {
+          fb.className = "feedback-box error show";
+          fb.innerHTML = `<strong>❌ 誤判史實！</strong>守護者受到反噬（氣血 -1，尚餘 ${state.player.hp}/${state.player.maxHp}）。請細思課本史實再選！`;
+        }
+      }
+    }
+
+    function closeBattleModalAndContinue() {
+      const m = state.activeMonster;
+      document.getElementById("battleModal").classList.remove("open");
+      if (m && !m.defeated) {
+        m.defeated = true;
+        spawnBurstParticles(m.x, m.y, "#d94c4c", 20);
+        spawnBurstParticles(m.x, m.y, "#f7d77e", 12);
+        addFloatingText(m.x, m.y, `✨ 淨化 ${m.quest.monster}！`, "#f7d77e");
+
+        // Boss drops an Elixir nearby!
+        if (m.isZoneBoss) {
+          const dropX = m.x;
+          const dropY = Math.max(2 * TILE, m.y - TILE);
+          state.elixirs.push({
+            x: dropX,
+            y: dropY,
+            name: m.zoneIndex === 1 ? "九轉青囊丹" : m.zoneIndex === 2 ? "紫金靈芝丹" : "太清還魂丹",
+            collected: false
+          });
+          showToast("🌿 首領掉落「靈丹草藥」！走近即可採集恢復氣血！");
+        }
+
+        checkAndOpenGates(true);
+        updateHUD();
+      }
+      state.activeMonster = null;
+      state.paused = false;
+    }
+
+    document.getElementById("btnBattleContinue").addEventListener("click", closeBattleModalAndContinue);
+
+    // Render live pixel-art Battle Arena inside the modal
+    function renderBattleArena() {
+      if (!document.getElementById("battleModal").classList.contains("open")) return;
+      const b = state.battleAnim;
+      b.clock += 0.05;
+      if (b.slashTimer > 0) b.slashTimer = Math.max(0, b.slashTimer - 0.03);
+      if (b.playerHitTimer > 0) b.playerHitTimer = Math.max(0, b.playerHitTimer - 0.03);
+
+      // Background
+      bCtx.fillStyle = "#1b2e26";
+      bCtx.fillRect(0, 0, battleCanvas.width, battleCanvas.height);
+      bCtx.fillStyle = "#294539";
+      bCtx.fillRect(0, 68, battleCanvas.width, 28);
+      bCtx.fillStyle = "#d4a24c";
+      bCtx.fillRect(0, 67, battleCanvas.width, 2);
+
+      // Player sprite on left
+      const hitShakeX = b.playerHitTimer > 0 ? Math.sin(b.playerHitTimer * 45) * 6 : 0;
+      const hitFlash = b.playerHitTimer > 0 && Math.floor(b.playerHitTimer * 20) % 2 === 0 ? "#e35656" : null;
+      const playerBob = Math.sin(b.clock * 2.2) * 1.5;
+      drawPixelSprite(bCtx, PLAYER_FRAMES[0], 42 + hitShakeX, 26 + playerBob, 3, hitFlash);
+
+      // Monster sprite on right
+      const m = state.activeMonster;
+      if (m) {
+        const mSprite = MONSTER_SPRITES[m.spriteId] || MONSTER_SPRITES[1];
+        const mBob = Math.cos(b.clock * 2.5) * 2;
+        if (!b.monsterDead || b.slashTimer > 0.25) {
+          const mFlash = b.slashTimer > 0 ? "#fff4d6" : null;
+          const mShakeX = b.slashTimer > 0 ? Math.sin(b.slashTimer * 50) * 7 : 0;
+          drawPixelSprite(bCtx, mSprite, 224 + mShakeX, 24 + mBob, 3, mFlash);
+        }
+      }
+
+      // Sword slash animation across monster
+      if (b.slashTimer > 0) {
+        const progress = 1 - b.slashTimer / 0.55;
+        bCtx.save();
+        bCtx.strokeStyle = "#f7d77e";
+        bCtx.lineWidth = 5;
+        bCtx.beginPath();
+        bCtx.moveTo(212, 18 + progress * 12);
+        bCtx.lineTo(278, 72 - progress * 10);
+        bCtx.stroke();
+
+        bCtx.strokeStyle = "#e35656";
+        bCtx.lineWidth = 3;
+        bCtx.beginPath();
+        bCtx.moveTo(276, 20);
+        bCtx.lineTo(214, 70);
+        bCtx.stroke();
+        bCtx.restore();
+      }
+
+      // Hit sparks on player
+      if (b.playerHitTimer > 0) {
+        bCtx.fillStyle = "#e35656";
+        bCtx.fillRect(36, 22, 60, 4);
+        bCtx.fillRect(36, 74, 60, 4);
+      }
+
+      requestAnimationFrame(renderBattleArena);
+    }
+
+    // =========================================================================
+    // 10. LORE PLAQUE, REVIVE & VICTORY MODALS
+    // =========================================================================
+    function openLoreModal(lore) {
+      state.paused = true;
+      state.activeLore = lore;
+      keys.up = keys.down = keys.left = keys.right = false;
+      SoundFX.prompt();
+      document.getElementById("loreTitle").textContent = lore.title;
+      document.getElementById("loreBody").textContent = lore.body;
+      document.getElementById("loreModal").classList.add("open");
+    }
+
+    function closeLoreModal() {
+      const lore = state.activeLore;
+      document.getElementById("loreModal").classList.remove("open");
+      if (lore && !lore.read) {
+        lore.read = true;
+        state.player.stones += 10;
+        state.player.xp += 30;
+        SoundFX.pickup();
+        addFloatingText(lore.x, lore.y, "+10 靈石 +30 XP", "#f7d77e");
+        updateHUD();
+      }
+      state.activeLore = null;
+      state.paused = false;
+    }
+
+    document.getElementById("btnLoreClose").addEventListener("click", closeLoreModal);
+
+    // Revive handler
+    document.getElementById("btnRevive").addEventListener("click", () => {
+      document.getElementById("reviveModal").classList.remove("open");
+      SoundFX.pickup();
+      state.player.hp = state.player.maxHp;
+      // Place player safely at start of current zone
+      const zoneCol = Math.floor((state.player.x + 16) / TILE);
+      if (zoneCol <= 15) {
+        state.player.x = 2 * TILE;
+        state.player.y = 11.5 * TILE;
+      } else if (zoneCol <= 31) {
+        state.player.x = 17 * TILE;
+        state.player.y = 11.5 * TILE;
+      } else {
+        state.player.x = 33 * TILE;
+        state.player.y = 11.5 * TILE;
+      }
+      state.activeMonster = null;
+      state.paused = false;
+      updateHUD();
+      showToast("🌿 氣血已恢復！請再接再厲！");
+    });
+
+    function triggerVictory() {
+      state.paused = true;
+      state.finished = true;
+      keys.up = keys.down = keys.left = keys.right = false;
+      SoundFX.victory();
+
+      const acc = state.totalAnswers > 0
+        ? Math.round((state.correctAnswers / state.totalAnswers) * 100)
+        : 100;
+
+      let rank = "時空金仙";
+      if (acc === 100) rank = "史海聖尊（滿分）";
+      else if (acc >= 80) rank = "文史大宗師";
+      else if (acc >= 60) rank = "歷煉真人";
+      else rank = "勤修道友";
+
+      document.getElementById("vAccuracy").textContent = `${acc}%`;
+      document.getElementById("vTime").textContent = formatTime(state.elapsedSec);
+      document.getElementById("vReward").textContent = `${state.player.stones} / ${state.player.xp}`;
+      document.getElementById("vRank").textContent = rank;
+
+      const listEl = document.getElementById("vReviewList");
+      listEl.innerHTML = "";
+      GAME_QUEST_BANK.forEach((q, i) => {
+        const missed = state.missedIds.has(q.id);
+        const div = document.createElement("div");
+        div.className = "review-item";
+        div.innerHTML = `
+          <div><strong>${i + 1}. [${q.monster}]</strong> ${missed ? '<span style="color:#b83b3b;font-weight:700;">（曾失誤・建議重溫）</span>' : '<span style="color:#2c4a3e;font-weight:700;">（一次通關）</span>'}</div>
+          <div style="color:#4a4238;">${q.explanation}</div>
+        `;
+        listEl.appendChild(div);
+      });
+
+      document.getElementById("victoryModal").classList.add("open");
+    }
+
+    document.getElementById("btnReplay").addEventListener("click", () => {
+      document.getElementById("victoryModal").classList.remove("open");
+      initGameState();
+      state.started = true;
+      state.paused = false;
+      SoundFX.unlock();
+      showToast("🌟 新的時空試煉開始！");
+    });
+
+    // =========================================================================
+    // 11. MAIN GAME LOOP (Update & Procedural Canvas Render)
+    // =========================================================================
+    let lastFrameTime = performance.now();
+    let globalClock = 0;
+
+    function update(dt) {
+      globalClock += dt;
+
+      // Update particles & floating text even if paused briefly
+      state.particles = state.particles.filter((p) => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        return p.life > 0;
+      });
+      state.floatingTexts = state.floatingTexts.filter((ft) => {
+        ft.y -= 24 * dt;
+        ft.life -= dt;
+        return ft.life > 0;
+      });
+
+      if (!state.started || state.paused || state.finished) return;
+
+      state.elapsedSec += dt;
+
+      // Movement vector
+      let dx = 0;
+      let dy = 0;
+      if (keys.left) dx -= 1;
+      if (keys.right) dx += 1;
+      if (keys.up) dy -= 1;
+      if (keys.down) dy += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        dx /= len;
+        dy /= len;
+
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          state.player.dir = dx < 0 ? "left" : "right";
+        } else {
+          state.player.dir = dy < 0 ? "up" : "down";
+        }
+
+        const stepX = dx * state.player.speed * dt;
+        const stepY = dy * state.player.speed * dt;
+
+        // Axis-separated movement for crisp wall sliding
+        const nextX = state.player.x + stepX;
+        if (!collidesWorld(nextX, state.player.y, state.player.w, state.player.h)) {
+          state.player.x = nextX;
+        }
+        const nextY = state.player.y + stepY;
+        if (!collidesWorld(state.player.x, nextY, state.player.w, state.player.h)) {
+          state.player.y = nextY;
+        }
+
+        state.player.walkTimer += dt * 8;
+      } else {
+        state.player.walkTimer = 0;
+      }
+
+      // Check Elixir collection
+      const px = state.player.x + 16;
+      const py = state.player.y + 16;
+      for (const el of state.elixirs) {
+        if (el.collected) continue;
+        if (Math.hypot((el.x + 16) - px, (el.y + 16) - py) < 26) {
+          el.collected = true;
+          SoundFX.pickup();
+          spawnBurstParticles(el.x, el.y, "#3fa893", 14);
+          if (state.player.hp < state.player.maxHp) {
+            state.player.hp += 1;
+            addFloatingText(el.x, el.y, `🌿 ${el.name} 氣血 +1`, "#6ee0b0");
+            showToast(`🌿 服下「${el.name}」，氣血恢復至 ${state.player.hp}/${state.player.maxHp}！`);
+          } else {
+            state.player.stones += 15;
+            addFloatingText(el.x, el.y, `💎 ${el.name} 靈石 +15`, "#f7d77e");
+            showToast(`🌿 氣血已滿，「${el.name}」化作 15 顆靈石！`);
+          }
+          updateHUD();
+        }
+      }
+
+      // Auto-trigger Victory if walking directly onto unlocked portal center
+      if (state.gatesOpen[3]) {
+        if (Math.hypot((state.portal.x + 16) - px, (state.portal.y + 16) - py) < 22) {
+          triggerVictory();
+        }
+      }
+
+      state.nearbyTarget = findNearbyTarget();
+
+      // Update timer display smoothly once per second
+      if (Math.floor(state.elapsedSec) !== Math.floor(state.elapsedSec - dt)) {
+        updateHUD();
+      }
+    }
+
+    function render() {
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = "#111c17";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Camera centered on player, clamped to map
+      const worldW = MAP_COLS * TILE;
+      const worldH = MAP_ROWS * TILE;
+      let camX = Math.round(state.player.x + 16 - canvas.width / 2);
+      let camY = Math.round(state.player.y + 16 - canvas.height / 2);
+      camX = Math.max(0, Math.min(worldW - canvas.width, camX));
+      camY = Math.max(0, Math.min(worldH - canvas.height, camY));
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+      // Draw visible tiles only
+      const startCol = Math.max(0, Math.floor(camX / TILE));
+      const endCol = Math.min(MAP_COLS - 1, Math.ceil((camX + canvas.width) / TILE));
+      const startRow = Math.max(0, Math.floor(camY / TILE));
+      const endRow = Math.min(MAP_ROWS - 1, Math.ceil((camY + canvas.height) / TILE));
+
+      for (let r = startRow; r <= endRow; r++) {
+        for (let c = startCol; c <= endCol; c++) {
+          const tileId = worldGrid[r][c];
+          const img = TILE_CACHE[tileId] || TILE_CACHE[0];
+          ctx.drawImage(img, c * TILE, r * TILE);
+        }
+      }
+
+      // Draw Final Portal (時空歸正法陣)
+      const pX = state.portal.x + 16;
+      const pY = state.portal.y + 16;
+      const portalUnlocked = state.gatesOpen[3];
+      ctx.save();
+      ctx.translate(pX, pY);
+      ctx.rotate(globalClock * (portalUnlocked ? 1.8 : 0.4));
+      ctx.strokeStyle = portalUnlocked ? "#3fa893" : "#7c5848";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-18, -18, 36, 36);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = portalUnlocked ? "#f7d77e" : "#5e493e";
+      ctx.strokeRect(-15, -15, 30, 30);
+      ctx.restore();
+
+      ctx.fillStyle = portalUnlocked ? "#f7d77e" : "#cfc2a3";
+      ctx.font = "bold 11px 'Noto Serif TC', serif";
+      ctx.textAlign = "center";
+      ctx.fillText("時空歸正法陣", pX, state.portal.y - 8);
+
+      // Draw Lore Plaques
+      for (const l of state.loreItems) {
+        const bob = Math.sin(globalClock * 2.5 + l.x) * 2;
+        drawPixelSprite(ctx, LORE_SPRITE, l.x, l.y + bob, 2);
+        if (!l.read) {
+          ctx.fillStyle = "#f7d77e";
+          ctx.fillRect(l.x + 14, l.y - 6 + bob, 4, 4);
+        }
+      }
+
+      // Draw Elixirs
+      for (const el of state.elixirs) {
+        if (el.collected) continue;
+        const bob = Math.sin(globalClock * 4) * 3;
+        // Soft aura
+        ctx.fillStyle = "rgba(63, 168, 147, 0.28)";
+        ctx.beginPath();
+        ctx.arc(el.x + 16, el.y + 16 + bob, 14, 0, Math.PI * 2);
+        ctx.fill();
+        drawPixelSprite(ctx, ELIXIR_SPRITE, el.x, el.y + bob, 2);
+      }
+
+      // Draw Monsters / Key Historical Anomalies
+      for (const m of state.monsters) {
+        if (m.defeated) continue;
+        const bob = Math.sin(globalClock * 3 + m.x * 0.1) * 2;
+
+        // Cinnabar aura under monster
+        ctx.fillStyle = m.isZoneBoss ? "rgba(184, 59, 59, 0.35)" : "rgba(184, 59, 59, 0.2)";
+        ctx.beginPath();
+        ctx.ellipse(m.x + 16, m.y + 28, 14, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sprite = MONSTER_SPRITES[m.spriteId] || MONSTER_SPRITES[1];
+        drawPixelSprite(ctx, sprite, m.x, m.y + bob, 2);
+
+        // Nameplate above monster
+        ctx.font = "bold 11px 'Noto Serif TC', serif";
+        ctx.textAlign = "center";
+        const label = m.isZoneBoss ? `★ ${m.quest.monster}` : m.quest.monster;
+        const tw = ctx.measureText(label).width + 8;
+        ctx.fillStyle = "rgba(24, 22, 18, 0.78)";
+        ctx.fillRect(m.x + 16 - tw / 2, m.y - 16, tw, 14);
+        ctx.fillStyle = m.isZoneBoss ? "#f7d77e" : "#f2ead7";
+        ctx.fillText(label, m.x + 16, m.y - 5);
+      }
+
+      // Draw Player (Time Guardian)
+      const frameIdx = Math.floor(state.player.walkTimer) % 2;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(state.player.x + 16, state.player.y + 29, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawPixelSprite(ctx, PLAYER_FRAMES[frameIdx], state.player.x, state.player.y, 2);
+
+      // Draw Particles
+      for (const p of state.particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+
+      // Draw Floating Texts
+      for (const ft of state.floatingTexts) {
+        ctx.globalAlpha = Math.min(1, ft.life);
+        ctx.font = "bold 13px 'Noto Serif TC', serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#1a1714";
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+
+      // Draw Corner Mini-Map Radar (Top-Right of Canvas)
+      drawMiniMap();
+
+      // Draw Onscreen Interaction Prompt when near Monster / Object / Portal
+      if (state.started && !state.paused && state.nearbyTarget) {
+        const promptText = `[按 空白鍵 SPACEBAR 查探 / 迎戰]  ${state.nearbyTarget.label}`;
+        ctx.font = "bold 13px 'Noto Serif TC', serif";
+        const boxW = Math.min(canvas.width - 24, ctx.measureText(promptText).width + 28);
+        const boxX = (canvas.width - boxW) / 2;
+        const boxY = canvas.height - 42;
+
+        ctx.fillStyle = "rgba(24, 43, 35, 0.92)";
+        ctx.fillRect(boxX, boxY, boxW, 30);
+        ctx.strokeStyle = "#f2cb73";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX, boxY, boxW, 30);
+
+        ctx.fillStyle = "#f7d77e";
+        ctx.textAlign = "center";
+        ctx.fillText(promptText, canvas.width / 2, boxY + 20);
+      }
+    }
+
+    function drawMiniMap() {
+      const mw = 96;
+      const mh = 48;
+      const mx = canvas.width - mw - 10;
+      const my = 10;
+
+      ctx.fillStyle = "rgba(17, 29, 24, 0.78)";
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeStyle = "#d4a24c";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mx, my, mw, mh);
+
+      const sx = mw / MAP_COLS;
+      const sy = mh / MAP_ROWS;
+
+      // Zone dividers
+      ctx.fillStyle = "rgba(232, 223, 200, 0.35)";
+      ctx.fillRect(mx + 15 * sx, my, 1, mh);
+      ctx.fillRect(mx + 31 * sx, my, 1, mh);
+      ctx.fillRect(mx + 43 * sx, my, 1, mh);
+
+      // Undefeated monsters (red dots)
+      state.monsters.forEach((m) => {
+        if (m.defeated) return;
+        ctx.fillStyle = "#e35656";
+        ctx.fillRect(mx + (m.x / TILE) * sx - 1.5, my + (m.y / TILE) * sy - 1.5, 4, 4);
+      });
+
+      // Portal (cyan dot)
+      ctx.fillStyle = state.gatesOpen[3] ? "#3fa893" : "#9c978b";
+      ctx.fillRect(mx + (state.portal.x / TILE) * sx - 2, my + (state.portal.y / TILE) * sy - 2, 4, 4);
+
+      // Player (bright gold dot)
+      ctx.fillStyle = "#f7d77e";
+      ctx.fillRect(mx + (state.player.x / TILE) * sx - 2, my + (state.player.y / TILE) * sy - 2, 4, 4);
+    }
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 12. UI BUTTONS & BOOTSTRAP
+    // =========================================================================
+    document.getElementById("btnStartGame").addEventListener("click", () => {
+      SoundFX.init();
+      SoundFX.unlock();
+      document.getElementById("startOverlay").classList.add("hidden");
+      state.started = true;
+      state.paused = false;
+      showToast("✨ 進入第一卷：請查探《海瑞罷官》與《大字報石碑》！");
+    });
+
+    document.getElementById("btnSound").addEventListener("click", () => {
+      const isMuted = SoundFX.toggleMute();
+      document.getElementById("btnSound").textContent = isMuted ? "🔇 靜音" : "🔊 音效";
+    });
+
+    document.getElementById("btnPadToggle").addEventListener("click", () => {
+      document.getElementById("controlsDock").classList.toggle("visible");
+    });
+
+    // Boot
+    initGameState();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
